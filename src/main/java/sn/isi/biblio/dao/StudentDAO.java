@@ -1,39 +1,30 @@
 package sn.isi.biblio.dao;
 
 import sn.isi.biblio.config.DatabaseConnection;
-import sn.isi.biblio.model.Book;
+import sn.isi.biblio.model.Student;
 
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
-public class BookDAO {
+public class StudentDAO {
 
-    // Ajouter un livre
-    public int insert(Book book) throws SQLException {
-
-        String sql = "INSERT INTO book (isbn, title, publication_year, publisher, page_count, total_copies, available_copies, category_id, author_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+    // Add a new student
+    public int insert(Student student) throws SQLException {
+        String sql = "INSERT INTO student (name, email) VALUES (?, ?)";
 
         try (Connection connection = DatabaseConnection.getConnection();
-             PreparedStatement statement =
-                     connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+             PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
 
-            statement.setString(1, book.getIsbn());
-            statement.setString(2, book.getTitle());
-            statement.setInt(3, book.getPublicationYear());
-            statement.setString(4, book.getPublisher());
-            statement.setInt(5, book.getPageCount());
-            statement.setInt(6, book.getTotalCopies());
-            statement.setInt(7, book.getAvailableCopies());
-            statement.setInt(8, book.getCategoryId());
-            statement.setInt(9, book.getAuthorId());
+            statement.setString(1, student.getName());
+            statement.setString(2, student.getEmail());
 
             statement.executeUpdate();
 
             try (ResultSet result = statement.getGeneratedKeys()) {
                 if (result.next()) {
-                    book.setId(result.getInt(1));
-                    return book.getId();
+                    student.setId(result.getInt(1));
+                    return student.getId();
                 }
             }
         }
@@ -41,29 +32,31 @@ public class BookDAO {
         return 0;
     }
 
-    // Afficher tous les livres
-    public List<Book> findAll() throws SQLException {
-
-        List<Book> books = new ArrayList<>();
-
-        String sql = "SELECT * FROM book";
+    // Retrieve all students
+    public List<Student> findAll() throws SQLException {
+        List<Student> students = new ArrayList<>();
+        String sql = "SELECT * FROM student";
 
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql);
              ResultSet result = statement.executeQuery()) {
 
             while (result.next()) {
-                books.add(mapBook(result));
+                Student student = new Student(
+                        result.getInt("id"),
+                        result.getString("name"),
+                        result.getString("email")
+                );
+                students.add(student);
             }
         }
 
-        return books;
+        return students;
     }
 
-    // Rechercher un livre par identifiant
-    public Book findById(int id) throws SQLException {
-
-        String sql = "SELECT * FROM book WHERE id = ?";
+    // Find a student by ID
+    public Student findById(int id) throws SQLException {
+        String sql = "SELECT * FROM student WHERE id = ?";
 
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -72,7 +65,11 @@ public class BookDAO {
 
             try (ResultSet result = statement.executeQuery()) {
                 if (result.next()) {
-                    return mapBook(result);
+                    return new Student(
+                            result.getInt("id"),
+                            result.getString("name"),
+                            result.getString("email")
+                    );
                 }
             }
         }
@@ -80,55 +77,24 @@ public class BookDAO {
         return null;
     }
 
-    // Rechercher un livre par titre
-    public List<Book> searchByTitle(String title) throws SQLException {
-
-        List<Book> books = new ArrayList<>();
-
-        String sql = "SELECT * FROM book WHERE title LIKE ?";
+    // Update a student
+    public boolean update(Student student) throws SQLException {
+        String sql = "UPDATE student SET name = ?, email = ? WHERE id = ?";
 
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
 
-            statement.setString(1, "%" + title + "%");
-
-            try (ResultSet result = statement.executeQuery()) {
-                while (result.next()) {
-                    books.add(mapBook(result));
-                }
-            }
-        }
-
-        return books;
-    }
-
-    // Modifier un livre
-    public boolean update(Book book) throws SQLException {
-
-        String sql = "UPDATE book SET isbn = ?, title = ?, publication_year = ?, publisher = ?, page_count = ?, total_copies = ?, available_copies = ?, category_id = ?, author_id = ? WHERE id = ?";
-
-        try (Connection connection = DatabaseConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-
-            statement.setString(1, book.getIsbn());
-            statement.setString(2, book.getTitle());
-            statement.setInt(3, book.getPublicationYear());
-            statement.setString(4, book.getPublisher());
-            statement.setInt(5, book.getPageCount());
-            statement.setInt(6, book.getTotalCopies());
-            statement.setInt(7, book.getAvailableCopies());
-            statement.setInt(8, book.getCategoryId());
-            statement.setInt(9, book.getAuthorId());
-            statement.setInt(10, book.getId());
+            statement.setString(1, student.getName());
+            statement.setString(2, student.getEmail());
+            statement.setInt(3, student.getId());
 
             return statement.executeUpdate() > 0;
         }
     }
 
-    // Supprimer un livre
+    // Delete a student
     public boolean delete(int id) throws SQLException {
-
-        String sql = "DELETE FROM book WHERE id = ?";
+        String sql = "DELETE FROM student WHERE id = ?";
 
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -137,22 +103,5 @@ public class BookDAO {
 
             return statement.executeUpdate() > 0;
         }
-    }
-
-    // Transformer une ligne SQL en objet Book
-    private Book mapBook(ResultSet result) throws SQLException {
-
-        return new Book(
-                result.getInt("id"),
-                result.getString("isbn"),
-                result.getString("title"),
-                result.getInt("publication_year"),
-                result.getString("publisher"),
-                result.getInt("page_count"),
-                result.getInt("total_copies"),
-                result.getInt("available_copies"),
-                result.getInt("category_id"),
-                result.getInt("author_id")
-        );
     }
 }

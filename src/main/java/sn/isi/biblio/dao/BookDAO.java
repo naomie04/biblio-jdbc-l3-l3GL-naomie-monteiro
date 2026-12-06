@@ -9,24 +9,17 @@ import java.util.List;
 
 public class BookDAO {
 
-    // Ajouter un livre
+    // Add a new book
     public int insert(Book book) throws SQLException {
-
-        String sql = "INSERT INTO book (isbn, title, publication_year, publisher, page_count, total_copies, available_copies, category_id, author_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO book (title, author_id, category_id, available_copies) VALUES (?, ?, ?, ?)";
 
         try (Connection connection = DatabaseConnection.getConnection();
-             PreparedStatement statement =
-                     connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+             PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
 
-            statement.setString(1, book.getIsbn());
-            statement.setString(2, book.getTitle());
-            statement.setInt(3, book.getPublicationYear());
-            statement.setString(4, book.getPublisher());
-            statement.setInt(5, book.getPageCount());
-            statement.setInt(6, book.getTotalCopies());
-            statement.setInt(7, book.getAvailableCopies());
-            statement.setInt(8, book.getCategoryId());
-            statement.setInt(9, book.getAuthorId());
+            statement.setString(1, book.getTitle());
+            statement.setInt(2, book.getAuthorId());
+            statement.setInt(3, book.getCategoryId());
+            statement.setInt(4, book.getAvailableCopies());
 
             statement.executeUpdate();
 
@@ -41,11 +34,9 @@ public class BookDAO {
         return 0;
     }
 
-    // Afficher tous les livres
+    // Retrieve all books
     public List<Book> findAll() throws SQLException {
-
         List<Book> books = new ArrayList<>();
-
         String sql = "SELECT * FROM book";
 
         try (Connection connection = DatabaseConnection.getConnection();
@@ -53,16 +44,22 @@ public class BookDAO {
              ResultSet result = statement.executeQuery()) {
 
             while (result.next()) {
-                books.add(mapBook(result));
+                Book book = new Book(
+                        result.getInt("id"),
+                        result.getString("title"),
+                        result.getInt("author_id"),
+                        result.getInt("category_id"),
+                        result.getInt("available_copies")
+                );
+                books.add(book);
             }
         }
 
         return books;
     }
 
-    // Rechercher un livre par identifiant
+    // Find a book by ID
     public Book findById(int id) throws SQLException {
-
         String sql = "SELECT * FROM book WHERE id = ?";
 
         try (Connection connection = DatabaseConnection.getConnection();
@@ -72,7 +69,13 @@ public class BookDAO {
 
             try (ResultSet result = statement.executeQuery()) {
                 if (result.next()) {
-                    return mapBook(result);
+                    return new Book(
+                            result.getInt("id"),
+                            result.getString("title"),
+                            result.getInt("author_id"),
+                            result.getInt("category_id"),
+                            result.getInt("available_copies")
+                    );
                 }
             }
         }
@@ -80,54 +83,25 @@ public class BookDAO {
         return null;
     }
 
-    // Rechercher un livre par titre
-    public List<Book> searchByTitle(String title) throws SQLException {
-
-        List<Book> books = new ArrayList<>();
-
-        String sql = "SELECT * FROM book WHERE title LIKE ?";
-
-        try (Connection connection = DatabaseConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-
-            statement.setString(1, "%" + title + "%");
-
-            try (ResultSet result = statement.executeQuery()) {
-                while (result.next()) {
-                    books.add(mapBook(result));
-                }
-            }
-        }
-
-        return books;
-    }
-
-    // Modifier un livre
+    // Update a book
     public boolean update(Book book) throws SQLException {
-
-        String sql = "UPDATE book SET isbn = ?, title = ?, publication_year = ?, publisher = ?, page_count = ?, total_copies = ?, available_copies = ?, category_id = ?, author_id = ? WHERE id = ?";
+        String sql = "UPDATE book SET title = ?, author_id = ?, category_id = ?, available_copies = ? WHERE id = ?";
 
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
 
-            statement.setString(1, book.getIsbn());
-            statement.setString(2, book.getTitle());
-            statement.setInt(3, book.getPublicationYear());
-            statement.setString(4, book.getPublisher());
-            statement.setInt(5, book.getPageCount());
-            statement.setInt(6, book.getTotalCopies());
-            statement.setInt(7, book.getAvailableCopies());
-            statement.setInt(8, book.getCategoryId());
-            statement.setInt(9, book.getAuthorId());
-            statement.setInt(10, book.getId());
+            statement.setString(1, book.getTitle());
+            statement.setInt(2, book.getAuthorId());
+            statement.setInt(3, book.getCategoryId());
+            statement.setInt(4, book.getAvailableCopies());
+            statement.setInt(5, book.getId());
 
             return statement.executeUpdate() > 0;
         }
     }
 
-    // Supprimer un livre
+    // Delete a book
     public boolean delete(int id) throws SQLException {
-
         String sql = "DELETE FROM book WHERE id = ?";
 
         try (Connection connection = DatabaseConnection.getConnection();
@@ -137,22 +111,5 @@ public class BookDAO {
 
             return statement.executeUpdate() > 0;
         }
-    }
-
-    // Transformer une ligne SQL en objet Book
-    private Book mapBook(ResultSet result) throws SQLException {
-
-        return new Book(
-                result.getInt("id"),
-                result.getString("isbn"),
-                result.getString("title"),
-                result.getInt("publication_year"),
-                result.getString("publisher"),
-                result.getInt("page_count"),
-                result.getInt("total_copies"),
-                result.getInt("available_copies"),
-                result.getInt("category_id"),
-                result.getInt("author_id")
-        );
     }
 }

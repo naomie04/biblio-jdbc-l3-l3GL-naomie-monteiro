@@ -9,16 +9,15 @@ import java.util.List;
 
 public class CategoryDAO {
 
-    // Ajouter une catégorie
+    // Add a new category
     public int insert(Category category) throws SQLException {
-
-        String sql = "INSERT INTO category (label) VALUES (?)";
+        String sql = "INSERT INTO category (name) VALUES (?)";
 
         try (Connection connection = DatabaseConnection.getConnection();
-             PreparedStatement statement =
-                     connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+             PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
 
-            statement.setString(1, category.getLabel());
+            statement.setString(1, category.getName());
+
             statement.executeUpdate();
 
             try (ResultSet result = statement.getGeneratedKeys()) {
@@ -32,11 +31,9 @@ public class CategoryDAO {
         return 0;
     }
 
-    // Afficher toutes les catégories
+    // Retrieve all categories
     public List<Category> findAll() throws SQLException {
-
         List<Category> categories = new ArrayList<>();
-
         String sql = "SELECT * FROM category";
 
         try (Connection connection = DatabaseConnection.getConnection();
@@ -46,9 +43,8 @@ public class CategoryDAO {
             while (result.next()) {
                 Category category = new Category(
                         result.getInt("id"),
-                        result.getString("label")
+                        result.getString("name")
                 );
-
                 categories.add(category);
             }
         }
@@ -56,9 +52,8 @@ public class CategoryDAO {
         return categories;
     }
 
-    // Rechercher une catégorie par son identifiant
+    // Find a category by ID
     public Category findById(int id) throws SQLException {
-
         String sql = "SELECT * FROM category WHERE id = ?";
 
         try (Connection connection = DatabaseConnection.getConnection();
@@ -67,11 +62,10 @@ public class CategoryDAO {
             statement.setInt(1, id);
 
             try (ResultSet result = statement.executeQuery()) {
-
                 if (result.next()) {
                     return new Category(
                             result.getInt("id"),
-                            result.getString("label")
+                            result.getString("name")
                     );
                 }
             }
@@ -80,24 +74,22 @@ public class CategoryDAO {
         return null;
     }
 
-    // Modifier une catégorie
+    // Update a category
     public boolean update(Category category) throws SQLException {
-
-        String sql = "UPDATE category SET label = ? WHERE id = ?";
+        String sql = "UPDATE category SET name = ? WHERE id = ?";
 
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
 
-            statement.setString(1, category.getLabel());
+            statement.setString(1, category.getName());
             statement.setInt(2, category.getId());
 
             return statement.executeUpdate() > 0;
         }
     }
 
-    // Supprimer une catégorie
+    // Delete a category
     public boolean delete(int id) throws SQLException {
-
         String sql = "DELETE FROM category WHERE id = ?";
 
         try (Connection connection = DatabaseConnection.getConnection();
